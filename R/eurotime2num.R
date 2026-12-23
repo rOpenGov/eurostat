@@ -19,6 +19,19 @@
 #' @export
 eurotime2num <- function(x) {
   x <- as.factor(x)
+
+  # Convert each frequency on its own when they are mixed (#314)
+  codes <- eurotime_code(levels(x))
+  if (length(unique(codes)) > 1) {
+    y <- rep(NA_real_, length(x))
+    for (code in unique(codes)) {
+      rows <- x %in% levels(x)[codes == code]
+      converted <- eurotime2num(droplevels(x[rows]))
+      if (is.numeric(converted)) y[rows] <- converted
+    }
+    return(y)
+  }
+
   times <- levels(x)
 
   if (nchar(times[1]) > 8) {

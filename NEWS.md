@@ -1,3 +1,13 @@
+# eurostat (development version)
+
+## Minor updates
+
+* `eurotime2date()` and `eurotime2num()` now convert each time frequency
+  separately when a time column mixes them, for example yearly and quarterly
+  rows in `bop_iip6_q`. The frequency used to be read from the first value
+  only, so all quarters of a year got that year's 1 January (or, with
+  `eurotime2num()`, the quarter number was added as years) (#314).
+
 # eurostat 4.1.0
 
 ## Major updates

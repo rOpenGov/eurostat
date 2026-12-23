@@ -44,6 +44,20 @@
 #' @export
 eurotime2date <- function(x, last = FALSE) {
   if (!is.factor(x)) x <- factor(x)
+
+  # Some datasets mix frequencies in one time column, e.g. yearly and
+  # quarterly rows (#314). The format is detected from a single value below,
+  # so convert each frequency on its own.
+  codes <- eurotime_code(levels(x))
+  if (length(unique(codes)) > 1) {
+    y <- as.Date(rep(NA_character_, length(x)))
+    for (code in unique(codes)) {
+      rows <- x %in% levels(x)[codes == code]
+      y[rows] <- eurotime2date(droplevels(x[rows]), last = last)
+    }
+    return(y)
+  }
+
   unique_times <- levels(x)
   year <- substr(unique_times, 1, 4)
   # 5th character is always "-", if there is one
@@ -153,4 +167,18 @@ eurotime2date <- function(x, last = FALSE) {
   }
   y <- lubridate::ymd(x)
   y
+}
+
+#' Frequency of each Eurostat time value
+#'
+#' Returns "Y", "S", "Q", "M", "W" or "D" for each value, following the
+#' patterns read by [eurotime2date()] and [eurotime2num()].
+#' @param times a character vector of Eurostat time values.
+#' @noRd
+eurotime_code <- function(times) {
+  code <- substr(times, 6, 6)
+  code[code %in% c("0", "1")] <- "M"
+  code[code == ""] <- "Y"
+  code[nchar(times) > 8] <- "D"
+  code
 }

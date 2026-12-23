@@ -41,10 +41,12 @@ test_that("get_eurostat (dissemination API) works correctly with multi-frequency
                               cache = FALSE,
                               time_format = "date_last")
                  )
-  expect_match(as.character(unique(get_eurostat("avia_gooc",
-                                                select_time = NULL,
-                                                cache = FALSE)$TIME_PERIOD)),
-               "-01-01")
+  # each frequency is converted on its own, so the monthly and quarterly
+  # rows are not all dated 1 January (#314)
+  dates <- unique(get_eurostat("avia_gooc",
+                               select_time = NULL,
+                               cache = FALSE)$TIME_PERIOD)
+  expect_setequal(format(dates, "%m-%d"), sprintf("%02d-01", 1:12))
 })
 
 test_that("get_eurostat return right classes", {
