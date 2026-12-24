@@ -478,7 +478,10 @@ data_filtering_on_dimension <- function(agency, id, filters) {
   #   "/sdmx/2.1/datastructure/estat/",
   #   id)
 
+  # Dimension names are matched case-insensitively, so look the filter
+  # values up by the upper-case name as well
   filter_names <- toupper(names(filters))
+  names(filters) <- filter_names
 
   dimension_df <- get_codelist_id(agency = agency,
                                  id = id)

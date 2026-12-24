@@ -48,3 +48,19 @@ test_that("get_eurostat_sdmx with use.data.table keeps decimal values", {
                            time_format = "raw", verbose = FALSE)
   expect_type(raw$TIME_PERIOD, "character")
 })
+
+test_that("get_eurostat_sdmx filter names are not case sensitive", {
+  skip_on_cran()
+  skip_if_offline()
+
+  expect_equal(
+    data_filtering_on_dimension("eurostat", "tps00001", list(geo = "AT")),
+    data_filtering_on_dimension("eurostat", "tps00001", list(GEO = "AT"))
+  )
+
+  lower <- get_eurostat_sdmx("tps00001",
+                             filters = list(indic_de = "JAN", geo = "AT"),
+                             verbose = FALSE)
+  expect_equal(unique(lower$geo), "AT")
+  expect_equal(unique(lower$indic_de), "JAN")
+})
