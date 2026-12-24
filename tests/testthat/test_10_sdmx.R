@@ -30,3 +30,21 @@ test_that("get_eurostat_sdmx works", {
 
   expect_equal(unique(prodcom2$freq), "M")
 })
+
+test_that("get_eurostat_sdmx with use.data.table keeps decimal values", {
+  skip_on_cran()
+  skip_if_offline()
+
+  # Quarterly growth rates with one decimal and some missing observations
+  csv <- get_eurostat_sdmx("teina011", verbose = FALSE)
+  dt <- get_eurostat_sdmx("teina011", use.data.table = TRUE, verbose = FALSE)
+
+  both <- merge(csv, dt, by = c("freq", "na_item", "unit", "geo", "TIME_PERIOD"))
+  expect_equal(nrow(both), nrow(dt))
+  expect_equal(both$values, both$OBS_VALUE)
+  expect_true(any(dt$values != round(dt$values)))
+
+  raw <- get_eurostat_sdmx("teina011", use.data.table = TRUE,
+                           time_format = "raw", verbose = FALSE)
+  expect_type(raw$TIME_PERIOD, "character")
+})
