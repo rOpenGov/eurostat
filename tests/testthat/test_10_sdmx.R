@@ -64,3 +64,13 @@ test_that("get_eurostat_sdmx filter names are not case sensitive", {
   expect_equal(unique(lower$geo), "AT")
   expect_equal(unique(lower$indic_de), "JAN")
 })
+
+test_that("get_eurostat_sdmx works without filters", {
+  skip_on_cran()
+  skip_if_offline()
+
+  # tps00001 has three dimensions, so an empty key would be ".."
+  x <- get_eurostat_sdmx("tps00001", verbose = FALSE)
+  expect_gt(nrow(x), 0)
+  expect_true(all(c("AT", "DE") %in% x$geo))
+})

@@ -73,6 +73,10 @@ get_eurostat_sdmx <- function(
   # The identifier of the dataflow reference
   flowRef <- id
   key <- data_filtering_on_dimension(agency, id, filters)
+  # A key made only of dots (no dimension filtered, e.g. ".." for a dataset
+  # with three dimensions) is read as a relative path segment and changes
+  # the request URL, so leave the key out and ask for the whole dataset
+  if (!grepl("[^.]", key)) key <- NULL
   compressed_string <- if (compressed) "&compressed=true" else "&compressed=false"
 
   if (use.data.table) {
@@ -481,7 +485,7 @@ data_filtering_on_dimension <- function(agency, id, filters) {
   # Dimension names are matched case-insensitively, so look the filter
   # values up by the upper-case name as well
   filter_names <- toupper(names(filters))
-  names(filters) <- filter_names
+  if (!is.null(filters)) names(filters) <- filter_names
 
   dimension_df <- get_codelist_id(agency = agency,
                                  id = id)
