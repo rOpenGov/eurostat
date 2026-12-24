@@ -47,21 +47,6 @@ get_eurostat_local <- function(file,
     stop("Invalid file")
   }
   
-  # For better code clarity, use only NULL in code
-  if (is.character(filters) && identical(tolower(filters), "none")) {
-    filters <- NULL
-  } else if (is.character(filters) && !identical(tolower(filters), "null")) {
-    message("Non-standard filters argument. Using argument 'filters = NULL'")
-    filters <- NULL
-  }
-  
-  # Inform user with message if keepFlags == TRUE cannot be delivered
-  if (keepFlags && !is.null(filters)) {
-    message("The keepFlags argument of the get_eurostat function
-             can be used only without filters. No Flags returned.")
-    keepFlags <- FALSE
-  }
-  
   # Sanity check
   type <- tolower(type)
   time_format <- tolower(time_format)
