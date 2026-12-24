@@ -267,6 +267,7 @@ get_eurostat <- function(id,
         filters = filters,
         type = type,
         select_time = select_time,
+        lang = lang,
         stringsAsFactors = stringsAsFactors,
         keepFlags = keepFlags,
         source = ifelse(is.null(filters), "bulk", "json"),
@@ -282,6 +283,7 @@ get_eurostat <- function(id,
           filters = NULL,
           type = type,
           select_time = select_time,
+          lang = lang,
           stringsAsFactors = stringsAsFactors,
           keepFlags = keepFlags,
           source = "bulk",
@@ -299,6 +301,7 @@ get_eurostat <- function(id,
           filters = list(),
           type = type,
           select_time = select_time,
+          lang = lang,
           stringsAsFactors = stringsAsFactors,
           keepFlags = keepFlags,
           source = "json",
@@ -436,7 +439,7 @@ get_eurostat <- function(id,
         # do nothing
         # y <- y
       } else if (identical(type, "label")) {
-        y <- label_eurostat(y, lang)
+        y <- label_eurostat(y, lang = lang)
       } else if (identical(type, "both")) {
         stop(paste("type = \"both\" can be only used with JSON API.",
                    "Set filters argument"))
