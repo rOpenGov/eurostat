@@ -34,7 +34,11 @@ get_eurostat_link <- function(link, destfile = NULL, verbose = TRUE) {
 
     raw <- httr2::resp_body_raw(resp)
 
-    if (httr2::resp_content_type(resp) == "application/gzip" || grepl("compress=true", link, ignore.case = TRUE)) {
+    # Compressed TSV is served as text/tab-separated-values, so also look
+    # for the gzip magic number (1f 8b) at the start of the body
+    is_gzip <- length(raw) >= 2 && raw[1] == as.raw(0x1f) && raw[2] == as.raw(0x8b)
+
+    if (is_gzip || httr2::resp_content_type(resp) == "application/gzip" || grepl("compress=true", link, ignore.case = TRUE)) {
       if (verbose) message("Decompressing content...")
       raw <- memDecompress(raw, type = "gzip", asChar = TRUE)
     } else {
@@ -55,7 +59,7 @@ get_eurostat_link <- function(link, destfile = NULL, verbose = TRUE) {
   }
 
   # TSV format
-  if ("format" %in% attributes(url_parsed$query) && url_parsed$query$format == "TSV") {
+  if ("format" %in% names(url_parsed$query) && toupper(url_parsed$query$format) == "TSV") {
     if (verbose) message("Downloading TSV...")
     text_content <- download_content(link)
 
