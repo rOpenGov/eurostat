@@ -34,3 +34,15 @@ test_that("ea_countries lists the euro area members from 2026", {
     eu_countries$code[eu_countries$code %in% ea_countries$code]
   )
 })
+
+test_that("harmonize_country_code only changes the country prefix", {
+  codes <- c("EL", "UK", "EL30", "UKC1", "FI", "MEL", "DE_DEL1",
+             "SNTL_UK", "CHUNNEL")
+  expected <- c("GR", "GB", "GR30", "GBC1", "FI", "MEL", "DE_DEL1",
+                "SNTL_UK", "CHUNNEL")
+  expect_equal(harmonize_country_code(codes), expected)
+  expect_equal(
+    harmonize_country_code(factor(codes, levels = codes)),
+    factor(expected, levels = expected)
+  )
+})
