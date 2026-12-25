@@ -22,3 +22,15 @@ test_that("cut_to_classes keeps every class from manual breaks", {
   )
   expect_equal(levels(y2), c("No data", "0 ~< 30", "30 ~< 60", "60 ~< 100"))
 })
+
+test_that("ea_countries lists the euro area members from 2026", {
+  # Bulgaria adopted the euro on 1 January 2026 (Eurostat aggregate EA21)
+  expect_equal(nrow(ea_countries), 21)
+  expect_true("BG" %in% ea_countries$code)
+  expect_true(all(ea_countries$code %in% eu_countries$code))
+  # Same protocol order as eu_countries
+  expect_equal(
+    ea_countries$code,
+    eu_countries$code[eu_countries$code %in% ea_countries$code]
+  )
+})
