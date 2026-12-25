@@ -19,8 +19,10 @@ harmonize_country_code <- function(x) {
   if (is.factor(x)) {
     levels(x) <- harmonize_country_code(levels(x))
   } else {
-    x <- gsub("EL", "GR", x)
-    x <- gsub("UK", "GB", x)
+    # Only replace the country prefix: "EL" and "UK" also occur inside
+    # other codes (MEL Melanesia, DE_DEL1 Karlsruhe, SNTL_UK, CHUNNEL)
+    x <- sub("^EL", "GR", x)
+    x <- sub("^UK", "GB", x)
   }
   x
 }

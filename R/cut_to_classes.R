@@ -28,7 +28,7 @@ cut_to_classes <- function(x, n = 5, style = "equal", manual = FALSE,
                            nodata_label = "No data") {
   # manual_breaks_orig <- manual_breaks
   if (!is.null(manual_breaks) &&
-        (length(unique(manual_breaks)) == length(manual_breaks))) {
+        (length(unique(manual_breaks)) != length(manual_breaks))) {
     warning(paste("manual_breaks in cut_to_classes are not unique.",
                   "Using unique breaks only."))
     manual_breaks <- unique(manual_breaks)
@@ -100,7 +100,9 @@ cut_to_classes <- function(x, n = 5, style = "equal", manual = FALSE,
 
   y[is.na(y)] <- nodata_label
 
-  y <- factor(y, levels = c(nodata_label, labs[1:n]))
+  # Use all labels: with manual breaks the number of classes is set by
+  # manual_breaks, not by n
+  y <- factor(y, levels = c(nodata_label, labs))
 
   y
 }
