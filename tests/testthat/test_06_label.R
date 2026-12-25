@@ -85,3 +85,35 @@ test_that("wrong code (for this dataset) produces an error", {
     )
   )
 })
+
+test_that("get_eurostat labels the bulk download in the requested language", {
+  skip_on_cran()
+  skip_if_offline()
+
+  codes <- get_eurostat("tps00001", cache = FALSE)
+  de <- get_eurostat("tps00001", type = "label", lang = "de", cache = FALSE)
+
+  expect_equal(
+    de$geo,
+    label_eurostat(codes$geo, dic = "geo", lang = "de")
+  )
+  expect_true("Deutschland" %in% de$geo)
+})
+
+test_that("Cached labelled data is not reused for another language", {
+  skip_on_cran()
+  skip_if_offline()
+
+  t_dir <- file.path(tempdir(), "eurostat_lang_cache")
+  on.exit(unlink(t_dir, recursive = TRUE))
+  f <- list(geo = c("AT", "DE"))
+
+  en <- get_eurostat("tps00001", filters = f, type = "label", lang = "en",
+                     cache_dir = t_dir)
+  de <- get_eurostat("tps00001", filters = f, type = "label", lang = "de",
+                     cache_dir = t_dir)
+
+  expect_true("Germany" %in% en$geo)
+  expect_true("Deutschland" %in% de$geo)
+  expect_false("Germany" %in% de$geo)
+})

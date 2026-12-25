@@ -34,7 +34,11 @@ get_eurostat_link <- function(link, destfile = NULL, verbose = TRUE) {
 
     raw <- httr2::resp_body_raw(resp)
 
-    if (httr2::resp_content_type(resp) == "application/gzip" || grepl("compress=true", link, ignore.case = TRUE)) {
+    # Compressed TSV is served as text/tab-separated-values, so also look
+    # for the gzip magic number (1f 8b) at the start of the body
+    is_gzip <- length(raw) >= 2 && raw[1] == as.raw(0x1f) && raw[2] == as.raw(0x8b)
+
+    if (is_gzip || httr2::resp_content_type(resp) == "application/gzip" || grepl("compress=true", link, ignore.case = TRUE)) {
       if (verbose) message("Decompressing content...")
       raw <- memDecompress(raw, type = "gzip", asChar = TRUE)
     } else {
@@ -55,7 +59,7 @@ get_eurostat_link <- function(link, destfile = NULL, verbose = TRUE) {
   }
 
   # TSV format
-  if ("format" %in% attributes(url_parsed$query) && url_parsed$query$format == "TSV") {
+  if ("format" %in% names(url_parsed$query) && toupper(url_parsed$query$format) == "TSV") {
     if (verbose) message("Downloading TSV...")
     text_content <- download_content(link)
 
@@ -166,15 +170,34 @@ get_eurostat_link <- function(link, destfile = NULL, verbose = TRUE) {
     json_data <- jsonlite::fromJSON(link)
     value_data <- json_data$value
     dims <- json_data$dimension
+    dim_ids <- json_data$id
     if (is.null(value_data) && !is.null(json_data$dataset$value)) {
       value_data <- json_data$dataset$value
       dims <- json_data$dataset$dimension
+      dim_ids <- json_data$dataset$id
     }
     if (!is.null(value_data) && !is.null(dims)) {
-      dim_ids <- names(dims)
-      dim_lists <- lapply(dim_ids, function(id) names(dims[[id]]$category$index))
+      # The "id" element gives the dimension order used for the values
+      if (is.null(dim_ids)) dim_ids <- names(dims)
+      dim_lists <- lapply(dim_ids, function(id) {
+        index <- dims[[id]]$category$index
+        if (is.null(names(index))) {
+          # Array form: categories are already listed in index order
+          as.character(unlist(index))
+        } else {
+          # Object form: order the category codes by their index position
+          index <- unlist(index)
+          names(index)[order(index)]
+        }
+      })
       names(dim_lists) <- dim_ids
-      grid <- expand.grid(dim_lists, stringsAsFactors = FALSE)
+      # JSON-stat stores values in row-major order, so the last dimension
+      # varies fastest. expand.grid() varies its first argument fastest, so
+      # build the grid from the reversed dimensions and restore the order.
+      grid <- expand.grid(rev(dim_lists),
+                          stringsAsFactors = FALSE,
+                          KEEP.OUT.ATTRS = FALSE)
+      grid <- grid[dim_ids]
       values <- rep(NA_real_, nrow(grid))
       idx <- as.integer(names(value_data)) + 1
       values[idx] <- as.numeric(unlist(value_data))

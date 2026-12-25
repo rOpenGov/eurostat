@@ -149,7 +149,7 @@ get_eurostat_json <- function(id,
     if("url" %in% names(args)) dot_url <- args$url
     if("port" %in% names(args)) dot_port <- as.numeric(args$port)
     if("username" %in% names(args)) dot_username <- args$username
-    if("password" %in% names(args)) dot_port <- args$password
+    if("password" %in% names(args)) dot_password <- args$password
     if("auth" %in% names(args)) {
       dot_auth <- args$auth
     } else {
@@ -166,12 +166,13 @@ get_eurostat_json <- function(id,
       httr2::req_retry(max_tries = 3, max_seconds = 60) %>%
       httr2::req_error(is_error = function(resp) FALSE) %>%
       httr2::req_perform()
+  } else {
+    resp <- httr2::request(url) %>%
+      httr2::req_user_agent(string = "https://github.com/rOpenGov/eurostat") %>%
+      httr2::req_retry(max_tries = 3, max_seconds = 60) %>%
+      httr2::req_error(is_error = function(resp) FALSE) %>%
+      httr2::req_perform()
   }
-  resp <- httr2::request(url) %>%
-    httr2::req_user_agent(string = "https://github.com/rOpenGov/eurostat") %>%
-    httr2::req_retry(max_tries = 3, max_seconds = 60) %>%
-    httr2::req_error(is_error = function(resp) FALSE) %>%
-    httr2::req_perform()
 
   # Source: httr vignette "Best practices for API packages" [httr_vignette]
   if (httr2::resp_content_type(resp) != "application/json") {

@@ -45,6 +45,33 @@ test_that("Dataset is filtered from cached bulk file", {
   
 })
 
+test_that("Filtering a cached dataset matches the API", {
+  skip_on_cran()
+  skip_if_offline()
+
+  t_dir <- file.path(tempdir(), "reurostat_superset")
+  on.exit(unlink(t_dir, recursive = TRUE))
+  whole <- get_eurostat("tps00001", cache_dir = t_dir, filters = list())
+
+  # Several values in one filter
+  f <- list(geo = c("AT", "DE"))
+  expect_message(
+    local_two <- get_eurostat("tps00001", cache_dir = t_dir, filters = f),
+    "and filtering it"
+  )
+  api_two <- get_eurostat("tps00001", cache = FALSE, filters = f)
+  expect_equal(nrow(local_two), nrow(api_two))
+  expect_setequal(unique(local_two$geo), c("AT", "DE"))
+
+  # Time filters cannot be applied to the cached copy: use the API
+  f_time <- list(geo = "AT", sinceTimePeriod = 2020)
+  from_cache_dir <- get_eurostat("tps00001", cache_dir = t_dir,
+                                 filters = f_time)
+  api_time <- get_eurostat("tps00001", cache = FALSE, filters = f_time)
+  expect_equal(from_cache_dir, api_time)
+  expect_gt(nrow(from_cache_dir), 0)
+})
+
 test_that("Set cache", {
   old <- eur_helper_detect_cache_dir()
   new <- file.path(tempdir(), "eurostat", "testthat", "new")

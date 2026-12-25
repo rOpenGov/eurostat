@@ -267,6 +267,7 @@ get_eurostat <- function(id,
         filters = filters,
         type = type,
         select_time = select_time,
+        lang = lang,
         stringsAsFactors = stringsAsFactors,
         keepFlags = keepFlags,
         source = ifelse(is.null(filters), "bulk", "json"),
@@ -282,6 +283,7 @@ get_eurostat <- function(id,
           filters = NULL,
           type = type,
           select_time = select_time,
+          lang = lang,
           stringsAsFactors = stringsAsFactors,
           keepFlags = keepFlags,
           source = "bulk",
@@ -299,6 +301,7 @@ get_eurostat <- function(id,
           filters = list(),
           type = type,
           select_time = select_time,
+          lang = lang,
           stringsAsFactors = stringsAsFactors,
           keepFlags = keepFlags,
           source = "json",
@@ -389,15 +392,31 @@ get_eurostat <- function(id,
     )
   }
 
+  # A filtered query can be answered from a cached copy of the whole dataset
+  # (downloaded earlier with filters = list()) if every filter refers to a
+  # dimension column of that copy. filter_cached_dataset() returns NULL when
+  # this is not possible (for example time filters such as sinceTimePeriod)
+  # and the data is then downloaded instead.
+  y_superset <- NULL
+  if (cache && !update_cache && data_superset_exists &&
+        file.exists(cache_file_bulk)) {
+    y_superset <- filter_cached_dataset(readRDS(cache_file_bulk),
+                                        filters = filters,
+                                        type = type)
+  }
+
   # Download always files from server if any of the following is TRUE
   # cache = FALSE
   #   -> no caching, always downloading
   # update_cache = TRUE
   #   -> want to update a cache -> redownload
-  # suitable cache_file AND cache_file_bulk do not exist
+  # suitable cache_file does not exist and the query cannot be answered
+  # from a cached copy of the whole dataset
   #   -> no cache files -> no reading from cache -> download
-  if (!cache || update_cache ||
-        (!file.exists(cache_file) && !file.exists(cache_file_bulk))) {
+  if (!is.null(y_superset)) {
+    if (verbose) message(paste("Reading cache file", cache_file_bulk, "and filtering it"))
+    y <- y_superset
+  } else if (!cache || update_cache || !file.exists(cache_file)) {
     if (is.list(filters)) {
       # If filters value is some type of a list
       #   -> Download from Eurostat Web Service (replaces "JSON API")
@@ -436,7 +455,7 @@ get_eurostat <- function(id,
         # do nothing
         # y <- y
       } else if (identical(type, "label")) {
-        y <- label_eurostat(y, lang)
+        y <- label_eurostat(y, lang = lang)
       } else if (identical(type, "both")) {
         stop(paste("type = \"both\" can be only used with JSON API.",
                    "Set filters argument"))
@@ -444,19 +463,7 @@ get_eurostat <- function(id,
         stop("Invalid type.")
       }
     }
-  } else if (file.exists(cache_file_bulk) && data_superset_exists) {
-    # Somewhat redundant as data_superset_exists checks cache_list.json
-    # which lists files downloaded and saved to cache but maybe in some
-    # situations the cached file could go missing? Not very likely though
-
-    if (verbose) message(paste("Reading cache file", cache_file_bulk, "and filtering it"))
-    y <- readRDS(cache_file_bulk)
-    for (i in seq_along(filters)) {
-      y <- dplyr::filter(y,
-                             !!rlang::sym(names(filters)[i]) == filters[i])
-    }
-    # y <- y_raw
-  } else if (file.exists(cache_file)) {
+  } else {
     cf <- path.expand(cache_file)
     if (verbose) message(paste("Reading cache file", cf))
     y <- readRDS(cache_file)
@@ -475,6 +482,32 @@ get_eurostat <- function(id,
   }
 
   y
+}
+
+# Filter a cached copy of a whole dataset with the filters of a query.
+# Returns NULL if the filters cannot be applied locally, in which case the
+# caller downloads the data instead. Only coded data can be filtered, since
+# filter values are codes, and only on dimension columns: time filters and
+# other API parameters (time, sinceTimePeriod, geoLevel...) are left to the
+# API. Like the API, names and codes are matched case-insensitively and a
+# filter with several values keeps all of them.
+filter_cached_dataset <- function(x, filters, type = "code") {
+  if (!identical(type, "code") || length(filters) == 0) {
+    return(NULL)
+  }
+
+  dims <- setdiff(names(x), c("time", "TIME_PERIOD", "values", "flags"))
+  cols <- dims[match(tolower(names(filters)), tolower(dims))]
+  if (anyNA(cols)) {
+    return(NULL)
+  }
+
+  for (i in seq_along(filters)) {
+    keep <- toupper(as.character(x[[cols[i]]])) %in%
+      toupper(as.character(unlist(filters[[i]])))
+    x <- x[keep, , drop = FALSE]
+  }
+  x
 }
 
 #' @title Get all datasets in a folder
