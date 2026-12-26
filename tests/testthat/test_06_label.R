@@ -85,3 +85,70 @@ test_that("wrong code (for this dataset) produces an error", {
     )
   )
 })
+
+test_that("NA code (Namibia) and missing NA values are handled in label_eurostat", {
+  skip_on_cran()
+  skip_if_offline()
+
+  expect_warning(
+    res_char <- label_eurostat(c("FI", "NA"), dic = "citizen"),
+    NA
+  )
+  expect_equal(res_char, c("Finland", "Namibia"))
+
+  expect_equal(
+    label_eurostat(c("fi", "na"), dic = "citizen"),
+    c("Finland", "Namibia")
+  )
+
+  expect_equal(
+    levels(label_eurostat(factor(c("FI", "NA")), dic = "citizen", eu_order = TRUE)),
+    c("Finland", "Namibia")
+  )
+
+  expect_warning(
+    res_na <- label_eurostat(c("FI", NA, "NA"), dic = "citizen"),
+    NA
+  )
+  expect_equal(res_na, c("Finland", NA, "Namibia"))
+
+  expect_equal(
+    label_eurostat(c(NA, "fi"), dic = "citizen"),
+    c(NA, "Finland")
+  )
+
+  expect_equal(
+    label_eurostat(NA, dic = "citizen"),
+    NA_character_
+  )
+
+  expect_equal(
+    label_eurostat(factor(c("FI", NA), exclude = NULL), dic = "citizen"),
+    factor(c("Finland", NA), exclude = NULL)
+  )
+
+  expect_warning(
+    res_cc_na <- label_eurostat(
+      c("FI", NA, "NA"),
+      dic = "geo",
+      countrycode = "country.name"
+    ),
+    NA
+  )
+  expect_equal(res_cc_na, c("Finland", NA, "Namibia"))
+
+  expect_equal(
+    suppressWarnings(label_eurostat(
+      c("FI", NA, "EU28"),
+      dic = "geo",
+      countrycode = "country.name",
+      countrycode_nomatch = "eurostat"
+    )),
+    c("Finland", NA, "European Union - 28 countries (2013-2020)")
+  )
+
+  expect_equal(
+    label_eurostat(data.frame(citizen = c("FI", "NA", NA), values = 1:3)),
+    tibble::tibble(citizen = c("Finland", "Namibia", NA), values = 1:3)
+  )
+})

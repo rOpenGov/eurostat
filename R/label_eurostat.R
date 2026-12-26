@@ -172,12 +172,19 @@ label_eurostat <-
                 countrycode_nomatch = countrycode_nomatch,
                 custom_dic = custom_dic,
                 fix_duplicated = fix_duplicated
-              )[ord]
+              )[ord],
+            exclude = NULL
           )
 
           # return factor
           return(y)
-        } else if (dic == "geo" && !is.null(countrycode)) {
+        }
+
+        if (is.logical(x)) {
+          x <- as.character(x)
+        }
+
+        if (dic == "geo" && !is.null(countrycode)) {
           if (is.null(countrycode_nomatch)) {
             y <- countrycode::countrycode(x,
                                           origin = "eurostat",
@@ -206,12 +213,15 @@ label_eurostat <-
           }
         } else {
           # dics are in upper case, change if x is not
-          test_n <- min(length(x), 5)
-          if (!all(toupper(x[1:test_n]) == x[1:test_n])) {
+          x_non_na <- x[!is.na(x)]
+          test_n <- min(length(x_non_na), 5)
+          if (test_n > 0 &&
+              !all(toupper(x_non_na[seq_len(test_n)]) ==
+                     x_non_na[seq_len(test_n)])) {
             x <- toupper(x)
           }
           # test duplicates
-          dic_sel <- dplyr::filter(dic_df, code_name %in% x)
+          dic_sel <- dplyr::filter(dic_df, !is.na(code_name), code_name %in% x)
 
           if (anyDuplicated(dic_sel$full_name)) {
             if (fix_duplicated) {
@@ -251,7 +261,7 @@ label_eurostat <-
           y <- dplyr::coalesce(unname(custom_dic[x]), y)
         }
 
-        if (any(is.na(y))) {
+        if (any(is.na(y) & !is.na(x))) {
           warning("All labels for ", dic, " were not found.")
         }
       }
