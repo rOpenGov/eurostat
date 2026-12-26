@@ -45,7 +45,8 @@ get_eurostat_dic <- function(dictname, lang = "en") {
     )
     dict <- readr::read_tsv(url(tname),
       col_names = c("code_name", "full_name"),
-      col_types = readr::cols(.default = readr::col_character())
+      col_types = readr::cols(.default = readr::col_character()),
+      na = ""
     )
     dict$full_name <- gsub(
       pattern = "\u0092", replacement = "'",
